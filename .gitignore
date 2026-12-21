@@ -1,0 +1,7 @@
+*.o
+*.part
+*.zip
+*.tar.gz
+*.log
+*.tmp
+validator_studente.py

@@ -43,7 +43,10 @@ typedef struct {
     size_t file_size;
 } Storage_file_info;
 
-
+typedef enum {
+    STORAGE_STATUS_ACTIVE,
+    STORAGE_STATUS_INACTIVE
+} Storage_status;
 
 
 

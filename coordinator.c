@@ -42,7 +42,6 @@ int main(int argc, char *argv[]) {
         fprintf(stderr, "Numero di porta del Coordinator non valido.\n");
         return EXIT_FAILURE;
     }
-    coordinator_port = (uint16_t)coordinator_port;
 
     if (create_listening_socket(coordinator_port, BACKLOG_COORDINATOR) < 0) {
         fprintf(stderr, "Errore nella creazione del socket di ascolto.\n");
@@ -50,8 +49,6 @@ int main(int argc, char *argv[]) {
     }
 
     printf("Coordinator avviato sulla porta %d\n", coordinator_port);
-    
-
 
 
     return 0;

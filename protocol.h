@@ -4,6 +4,9 @@
 #include <stddef.h>
 #include <stdint.h>
 
+/* Protocolli Storage */
+#define MAX_DIRNAME_LENGTH 512
+
 /* Protocollo per I/O */
 #define MAX_LINE_LENGTH 512 /* Una riga di controllo completa non puo' superare i 512 byte, newline incluso */
 #define IO_BUFFER_SIZE 4096 /* Dimensione del buffer di I/O, 4 KB */
@@ -43,7 +46,7 @@ typedef struct {
 typedef struct {
     char remote_name[MAX_FILENAME_LENGTH];
     int storage_id;
-    char storage_dir[MAX_FILENAME_LENGTH];
+    char storage_dir[MAX_DIRNAME_LENGTH];
     uint16_t storage_port;
     size_t file_size;
 } Storage_file_info;

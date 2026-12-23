@@ -2,6 +2,8 @@
 
 #include <stdlib.h>
 #include <stdio.h>
+#include <sys/stat.h>
+#include <string.h>
 
 int port_validation(const char *port_str, uint16_t *port_number) {
     if (port_str == NULL || port_str[0] == '\0') {
@@ -23,5 +25,29 @@ int port_validation(const char *port_str, uint16_t *port_number) {
     }
 
     *port_number = (uint16_t)temp;
+    return 0;
+}
+
+int validate_storage_dir(const char *storage_dir) {
+    
+    if (storage_dir == NULL || storage_dir[0] == '\0' || sizeof(storage_dir) > MAX_DIRNAME_LENGTH) {
+        fprintf(stderr, "<storage_directory> non valida");
+        return -1;
+    }
+
+    char *s_dir;
+    strncpy(s_dir, storage_dir, strlen(storage_dir));
+
+    struct stat st;
+    if (stat(s_dir, &st) != 0) {
+        perror("<storage_directory> non valida");
+        return -1;
+    }
+
+    if(!S_ISDIR(st.st_mode)) {
+        fprintf(stderr, "'%s' non e' una directory\n", s_dir);
+        return -1;
+    }
+
     return 0;
 }

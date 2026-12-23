@@ -21,4 +21,15 @@ int set_nonblocking(int fd);
  */
 int create_listening_socket(uint16_t port, int backlog);
 
+
+/**
+ * Crea un socket con:
+ *      - sin_family = AF_INET -> socket IPv4
+ *      - sin_port = port -> numero di porta (TCP, in network byte order)
+ *      - sin_addr = ADDRESS_IP -> indirizzo IPv4 (convertito in binario da inet_pton())
+ * Se la creazione del socket avviene con successo, tenta la connessione a [ADDRESS_IP, port]
+ * Restituisce il descrittore del socket se l'operazione è stata eseguita correttamente, -1 altrimenti.
+ */
+int create_connected_socket(uint16_t dest_port);
+
 #endif

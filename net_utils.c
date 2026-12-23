@@ -61,3 +61,35 @@ int create_listening_socket(uint16_t port, int backlog) {
 
     return fd;
 }
+
+
+int create_connected_socket(uint16_t dest_port) {
+    if (dest_port == 0) {
+        fprintf(stderr, "Porta di destinazione non valida\n");
+        return -1;
+    }
+
+    int fd = -1;
+    if (socket(AF_INET, SOCK_STREAM, 0) < 0) {
+        perror("socket creation failed");
+        return -1;
+    }
+
+    struct sockaddr_in dest_address;
+    memset(&dest_address, 0, sizeof(dest_address));
+    dest_address.sin_family = AF_INET;
+    dest_address.sin_port = htons(dest_port);
+    if (inet_pton(AF_INET, ADDRESS_IP, &dest_address.sin_addr) <= 0) {
+        fprintf(stderr, "inet_pton failed: indirizzo '%s:%d' non valido.\n", dest_address, dest_address.sin_port);
+        close(fd);
+        return -1;
+    }
+
+    if (connect(fd, (struct sockaddr *)&dest_address, sizeof(dest_address)) < 0) {
+        perror("connection failed");
+        close(fd);
+        return -1;
+    }
+
+    return fd;
+}

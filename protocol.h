@@ -9,13 +9,18 @@
 #define IO_BUFFER_SIZE 4096 /* Dimensione del buffer di I/O, 4 KB */
 
 /* Protocollo per i file */
-#define MAX_FILENAME_LENGTH 64 /* Lunghezza massima del nome di un file, 64 caratteri */
+#define MAX_FILENAME_LENGTH 65 /* Lunghezza massima del nome di un file, 64 caratteri + '\0' */
 #define MAX_FILE_SIZE 10485760ULL /* Dimensione massima di un file, 10 MB */
 
 /* Protocolli Coordinator */
 #define MAX_PORT_NUMBER 65535 /* Numero massimo di porta utilizzabile dal coordinator */ 
-
-
+#define BACKLOG_COORDINATOR 64 /* Dimensione della coda di connessioni in attesa del listen socket del coordinator */
+/**
+ * Controlla se <port_str> rappresenta un numero di porta valido controllando che non siano presenti caratteri diversi da 0-9.
+ * Restituisce 0 se il numero di porta è valido, -1 altrimenti.
+ * In caso di esito positivo, il numero di porta viene salvato in <port_number>.
+ */
+int port_validation(const char *port_str, uint16_t *port_number);
 
 /* Messaggi di errore */
 #define ERR_BAD_REQUEST "ERR BAD_REQUEST" /* Comando sconosciuto, numero di campi errato, sintassi non interpretabile */

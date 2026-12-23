@@ -4,8 +4,8 @@
 #include <arpa/inet.h>
 #include <errno.h>
 #include <inttypes.h>
-#include <signal.h>
 #include <stdio.h>
+#include <signal.h>
 #include <stdlib.h>
 #include <sys/socket.h>
 #include <unistd.h>
@@ -20,11 +20,36 @@ typedef struct {
 static Storage *storages_list = NULL; // Lista di Storage registrati
 static int num_storages = 0;   // Numero di Storage registrati
 
+/* Indice dei file memorizzati */
+typedef struct {
+    char remote_name[MAX_FILENAME_LENGTH];
+    size_t file_size;
+    int storage_id; // ID dello Storage che contiene il file
+} File_index;
+
+static File_index *file_index = NULL;
+static int num_files = 0;
 
 int main(int argc, char *argv[]) {
 
+    int coordinator_port = 0;
+    if (argc != 2) {
+        fprintf(stderr, "Usage: %s <coordinator_port>\n", argv[0]);
+        return EXIT_FAILURE;
+    }
     
+    if(port_validation(argv[1], (uint16_t *)&coordinator_port) < 0) {
+        fprintf(stderr, "Numero di porta del Coordinator non valido.\n");
+        return EXIT_FAILURE;
+    }
+    coordinator_port = (uint16_t)coordinator_port;
 
+    if (create_listening_socket(coordinator_port, BACKLOG_COORDINATOR) < 0) {
+        fprintf(stderr, "Errore nella creazione del socket di ascolto.\n");
+        return EXIT_FAILURE;
+    }
+
+    printf("Coordinator avviato sulla porta %d\n", coordinator_port);
     
 
 

@@ -5,6 +5,8 @@
 #include <stdio.h>
 #include <sys/socket.h>
 #include <netinet/in.h>
+#include <string.h>
+#include <unistd.h>
 
 int set_nonblocking(int fd) {
     int flags = fcntl(fd, F_GETFL, 0);
@@ -33,7 +35,13 @@ int create_listening_socket(uint16_t port, int backlog) {
     memset(&addr, 0, sizeof(addr));
     addr.sin_family = AF_INET;
     addr.sin_port = htons(port);
-    if(inet_pton(AF_INET, ADDRESS_IP, &addr.sin_addr) <= 0) {
+    int res = inet_pton(AF_INET, ADDRESS_IP, &addr.sin_addr);
+    if(res == 0) {
+        fprintf(stderr, "inet_pton failed");
+        close(fd);
+        return -1;
+    }
+    if(res < 0) {
         perror("inet_pton failed");
         close(fd);
         return -1;

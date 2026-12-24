@@ -17,7 +17,8 @@
 
 /* Protocolli Coordinator */
 #define MAX_PORT_NUMBER 65535 /* Numero massimo di porta utilizzabile dal coordinator */ 
-#define BACKLOG_COORDINATOR 64 /* Dimensione della coda di connessioni in attesa del listen socket del coordinator */
+#define BACKLOG_COORDINATOR 64 /* Dimensione della coda di connessioni in attesa del listen socket del Coordinator */
+#define MAX_CONNECTIONS 64 /* Numero massimo di connessioni attive contemporaneamente per il Coordinator */
 /**
  * Controlla se <port_str> rappresenta un numero di porta valido controllando che non siano presenti caratteri diversi da 0-9.
  * Restituisce 0 se il numero di porta è valido, -1 altrimenti.

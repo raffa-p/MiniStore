@@ -34,7 +34,7 @@ int main(int argc, char *argv[]) {
         fprintf(stderr, "Numero di porta Coordinator/Storage non valido.\n");
         return EXIT_FAILURE;
     }
-    
+
     if (validate_storage_dir(argv[3]) < 0) {
         fprintf(stderr, "<storage_directory> inesistente o non e' una directory.\n");
         return EXIT_FAILURE;
@@ -46,10 +46,15 @@ int main(int argc, char *argv[]) {
         return EXIT_FAILURE;
     }
 
-    printf("Storage avviato sulla porta %d\nDirectory %s", store.storage_port, store.storage_directory);
+    printf("Storage in ascolto sulla porta %d\nDirectory %s", store.storage_port, store.storage_directory);
 
 
     // Registrazione dello Storage
+    int fd = -1;
+    if ((fd = create_connected_socket(store.coordinator_port)) < 0) {
+        fprintf(stderr, "Errore di connessione al Coordinator\n");
+        return EXIT_FAILURE;
+    }
     
 
 

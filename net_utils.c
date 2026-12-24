@@ -70,7 +70,7 @@ int create_connected_socket(uint16_t dest_port) {
     }
 
     int fd = -1;
-    if (socket(AF_INET, SOCK_STREAM, 0) < 0) {
+    if ((fd = socket(AF_INET, SOCK_STREAM, 0)) < 0) {
         perror("socket creation failed");
         return -1;
     }
@@ -80,7 +80,7 @@ int create_connected_socket(uint16_t dest_port) {
     dest_address.sin_family = AF_INET;
     dest_address.sin_port = htons(dest_port);
     if (inet_pton(AF_INET, ADDRESS_IP, &dest_address.sin_addr) <= 0) {
-        fprintf(stderr, "inet_pton failed: indirizzo '%s:%d' non valido.\n", dest_address, dest_address.sin_port);
+        fprintf(stderr, "inet_pton failed: indirizzo '%s:%d' non valido.\n", ADDRESS_IP, dest_port);
         close(fd);
         return -1;
     }

@@ -10,6 +10,7 @@
 #include <stdlib.h>
 #include <sys/socket.h>
 #include <unistd.h>
+#include <sys/select.h>
 
 
 
@@ -46,7 +47,7 @@ int main(int argc, char *argv[]) {
         close_connection(&connections_list[i]);
     }
 
-    fd_set storage_fds, client_fds;
+    fd_set read_fds, write_fds;
 
     uint16_t coordinator_port = 0;
 
@@ -67,12 +68,52 @@ int main(int argc, char *argv[]) {
         return EXIT_FAILURE;
     }
 
-    printf("Coordinator in ascolto sulla porta %d\n", coordinator_port);
+    if (listening_socket >= FD_SETSIZE) {
+        fprintf(stderr, "\n");
+        close(listening_socket);
+        return EXIT_FAILURE;
+    }
 
-    FD_ZERO(&storage_fds);
-    FD_ZERO(&client_fds);
+    printf("Coordinator in ascolto sulla porta %u\n", coordinator_port);
 
     
+    
+    
+    while (1) {
+        FD_ZERO(&read_fds);
+        FD_ZERO(&write_fds);
+        
+        int max_fd = listening_socket;
+        
+        FD_SET(listening_socket, &read_fds);
+        
+        for (int i = 0; i < MAX_CONNECTIONS; i++) {
+            int fd = connections_list[i].fd;
+            if (fd < 0) continue;
+            if (connections_list[i].out_len > 0) FD_SET(fd, &write_fds);
+            else FD_SET(fd, &read_fds);
+
+            if (fd > max_fd) max_fd = fd;
+        }
+
+        int ready = select(max_fd + 1, &read_fds, &write_fds, NULL, NULL);
+        if (ready < 0) {
+            if (errno == EINTR) continue;
+            perror("select failed");
+            break;
+        }
+
+        if (FD_ISSET(listening_socket, &read_fds)) accept_pending_connection(listening_socket, connections_list);
+
+        for (int i = 0; i < MAX_CONNECTIONS; i++) {
+            if (connections_list[i].fd >= 0 && FD_ISSET(connections_list[i].fd, &write_fds)) handle_write(&connections_list[i]);
+            if (connections_list[i].fd >= 0 && FD_ISSET(connections_list[i].fd, &read_fds)) handle_read(&connections_list[i]);
+        }
+    }
+
+    close(listening_socket);
+    free(storages_list);
+    free(file_index);
 
 
     return 0;

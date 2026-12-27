@@ -35,7 +35,13 @@ int port_validation(const char *port_str, uint16_t *port_number);
 #define ERR_FILE_EXISTS "ERR FILE_EXISTS" /* File gia' registrato o gia' presente nello Storage */
 #define ERR_NOT_FOUND "ERR NOT_FOUND" /* File non presente o non piu' disponibile nello Storage */
 #define ERR_IO "ERR IO" /* Errore locale di apertura, lettura, scrittura o rinomina di un file */
+#define ERR_INVALID_STORAGE_ID "ERR INVALID_STORAGE_ID" /* Errore di generazione di uno Storage ID */
 
+/* Messaggi di controllo */
+#define REGISTER_MSG "REGISTER"
+#define REGISTERED_MSG "REGISTERED"
+#define STORED_MSG "STORED"
+#define ACK "ACK"
 
 /* Strutture del protocollo */
 typedef struct {

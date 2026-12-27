@@ -37,7 +37,7 @@ int create_listening_socket(uint16_t port, int backlog) {
     addr.sin_port = htons(port);
     int res = inet_pton(AF_INET, ADDRESS_IP, &addr.sin_addr);
     if(res == 0) {
-        fprintf(stderr, "inet_pton failed");
+        fprintf(stderr, "inet_pton failed\n");
         close(fd);
         return -1;
     }
@@ -55,6 +55,12 @@ int create_listening_socket(uint16_t port, int backlog) {
 
     if (listen(fd, backlog) < 0) {
         perror("listen failed");
+        close(fd);
+        return -1;
+    }
+
+    if (set_nonblocking(fd) < 0) {
+        perror("set_nonblocking failed");
         close(fd);
         return -1;
     }
@@ -80,7 +86,7 @@ int create_connected_socket(uint16_t dest_port) {
     dest_address.sin_family = AF_INET;
     dest_address.sin_port = htons(dest_port);
     if (inet_pton(AF_INET, ADDRESS_IP, &dest_address.sin_addr) <= 0) {
-        fprintf(stderr, "inet_pton failed: indirizzo '%s:%d' non valido.\n", ADDRESS_IP, dest_port);
+        fprintf(stderr, "inet_pton failed: indirizzo '%s:%u' non valido.\n", ADDRESS_IP, dest_port);
         close(fd);
         return -1;
     }

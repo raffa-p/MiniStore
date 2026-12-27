@@ -42,6 +42,12 @@ int port_validation(const char *port_str, uint16_t *port_number);
 #define REGISTERED_MSG "REGISTERED"
 #define STORED_MSG "STORED"
 #define ACK "ACK"
+#define PUT_MSG "PUT"
+#define GET_MSG "GET"
+#define LIST_MSG "LIST"
+#define STORE_MSG "STORE"
+#define FOUND_MSG "FOUND"
+#define STORE_MSG "STORE"
 
 /* Strutture del protocollo */
 typedef struct {
@@ -87,25 +93,11 @@ typedef enum {
 int validate_storage_dir(const char *storage_dir);
 
 
-/** 
- * Controlla se <port_number> e' un numero di porta valido.
- * Restituisce 0 se il numero di porta è valido, -1 altrimenti.
-*/
-int validate_port_number(uint16_t port_number);
-
-
 /**
  * Controlla se <storage_id> e' un identificativo valido di uno Storage.
  * Restituisce 0 se l'identificativo è valido, -1 altrimenti.
 */
 int validate_storage_id(int storage_id);
-
-
-/**
- * Invocata dal Coordinator per validare il comando REGISTER inviato da uno Storage.
- * Restituisce NULL se il comando è valido, altrimenti restituisce ERR_BAD_REQUEST.
-*/
-const char *validate_register_command(const char *storage_dir, uint16_t port_number, int storage_id);
 
 
 /**

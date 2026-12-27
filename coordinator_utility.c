@@ -1,4 +1,5 @@
 #include "coordinator.h"
+#include "coordinator.c"
 #include <errno.h>
 #include "net_utils.h"
 #include <stdio.h>
@@ -6,6 +7,7 @@
 #include <sys/socket.h>
 #include <sys/select.h>
 #include <string.h>
+#include <limits.h>
 
 void close_connection(Connection *conn) {
     if(conn->fd >= 0) {
@@ -16,13 +18,14 @@ void close_connection(Connection *conn) {
     conn->out_len = 0;
     conn->out_sent = 0;
     conn->role = UNKNOWN;
+    conn->status = CLOSED;
 }
 
-void send_control_response(Connection *conn, const char* message) {
-    if (conn == NULL || conn->fd < 0) return;
+void send_control_response(Connection *conn, const char* message, const char *arguments[]) {
+    if (conn == NULL || conn->fd < 0 || conn->status == CLOSED) return;
 
     int length = snprintf(conn->out_buf, sizeof(conn->out_buf), "%s", message);
-    if (length < 0) {
+    if (length < 0 || (size_t)length >= sizeof(conn->out_buf)) {
         close_connection(conn);
         return;
     }
@@ -32,33 +35,109 @@ void send_control_response(Connection *conn, const char* message) {
 }
 
 int register_storage(Connection* conn, uint16_t storage_port) {
+    if (conn == NULL || conn->fd < 0 || conn->status == CLOSED) return -1;
+
+    // controllo che la porta non sia gia' in uso
+    for (Storage *current = storages_list; current->next != NULL; current = current->next) {
+        if (current->port == storage_port && current->status == STORAGE_STATUS_ACTIVE) return -1;
+    }
+
+    // controlla che non si verifichi overflow
+    if ((index_storages + 1) == INT_MAX) return -1;
     
+    Storage *new_storage = malloc(sizeof(new_storage));
+    if (new_storage == NULL) return -1;
+
+    index_storages++;
+    new_storage->id = index_storages;
+    new_storage->port = storage_port;
+    new_storage->status = STORAGE_STATUS_ACTIVE;
+    new_storage->next = storages_list->next; // inserimento in testa alla lista
+    storages_list = new_storage;
+
+    return new_storage->id;
+
 }
 
 
 int recognize_connection(Connection *conn) {
-    if (conn == NULL || conn->fd < 0) return -1;
+    if (conn == NULL || conn->fd < 0 || conn->status == CLOSED) return -1;
 
     if (strncmp(conn->in_buf, REGISTER_MSG, (size_t)strlen(REGISTER_MSG)) == 0) { // connessione iniziata da uno Storage
         char *port = conn->in_buf + strlen(REGISTER_MSG);
         uint16_t storage_port = 0;
         if (port_validation(port, &storage_port) == -1) {
-            send_control_response(conn, ERR_INVALID_PORT);
+            conn->status = CLOSING;
+            send_control_response(conn, ERR_INVALID_PORT, NULL);
             return -1;
         }
 
         int id = register_storage(conn, storage_port);
         if (id < 0) {
-            send_control_response(conn, ERR_INVALID_STORAGE_ID);
+            conn->status = CLOSING;
+            send_control_response(conn, ERR_INVALID_STORAGE_ID, NULL);
             return -1;
         }
 
-        send_control_response(conn, REGISTERED_MSG);
+        conn->role = STORAGE;
+
+        send_control_response(conn, REGISTERED_MSG, NULL);
         printf("Storage registrato. [ID] -> %d, [PORTA] -> %u\n", id, storage_port);
         return 0;
     }
 
+
     // CONNESIONE CON CLIENT
+
+    // PUT
+    if (strncmp(conn->in_buf, PUT_MSG, (size_t)strlen(PUT_MSG)) == 0) {
+        char *remote_name = conn->in_buf + strlen(PUT_MSG);
+        char *first_space = strchr(remote_name, ' ');
+        if (first_space == NULL || first_space == remote_name) {
+            conn->status = CLOSING;
+            send_control_response(conn, ERR_BAD_REQUEST, NULL);
+            return -1;
+        }
+
+        first_space = '\0'; // serve a separare remote_name da file_size
+
+        char * size_str = first_space + 1;
+        if (size_str == '\0' || strchr(size_str, ' ') != NULL) {
+            conn->status = CLOSING;
+            send_control_response(conn, ERR_BAD_REQUEST, NULL);
+            return -1;
+        }
+
+        size_t file_size = 0;
+        if (validate_remote_name(remote_name) < 0 ) { // controlla che il nome del file sia corretto
+            conn->status = CLOSING;
+            send_control_response(conn, ERR_INVALID_NAME, NULL);
+            return -1;
+        }
+
+        if (parse_file_size(size_str, &file_size) < 0) { // controlla che file_size sia un intero valido
+            conn->status = CLOSING;
+            send_control_response(conn, ERR_INVALID_SIZE, NULL);
+            return -1;
+        }
+
+        Storage *target = select_storage(); 
+        if (target == NULL) { // Nessuno storage attivo
+            conn->status = CLOSING;
+            send_control_response(conn, ERR_NO_STORAGE, NULL);    
+        }
+
+        conn->role = CLIENT;
+        conn->status = CLOSING;
+        const char *args[] = {target->id, ADDRESS_IP, target->port}; 
+        send_control_response(conn, STORE_MSG, args);
+
+
+
+        
+
+    }
+
 }
 
 void accept_pending_connection (int listen_fd, Connection conns[MAX_CONNECTIONS]) {
@@ -94,12 +173,13 @@ void accept_pending_connection (int listen_fd, Connection conns[MAX_CONNECTIONS]
         conns[index].in_len = 0;
         conns[index].out_len = 0;
         conns[index].out_sent = 0;
-        conns[index].role = UNKNOWN;  
+        conns[index].role = UNKNOWN; 
+        conns[index].status = OPEN; 
     }
 }
 
 
-void handle_read(Connection *conn) {
+void handle_read (Connection *conn) {
     size_t remaining_space, bytes_recived; // remaining_space -> memorizza spazio residuo del buffer, evita overflow || bytes_recived -> bytes ricevuti da una recv
     while (conn->fd >= 0 && conn->out_len == 0) { // controlla che la connessione sia aperta e che il buffer di invio sia vuoto (risposta non pronta)
         remaining_space = MAX_LINE_LENGTH - conn->in_len;
@@ -110,7 +190,8 @@ void handle_read(Connection *conn) {
 
             // controllo se il messaggio e' malformato
             if (conn->in_buf[0] == ' ' || strstr(conn->in_buf, "  ")) {
-                send_control_response(conn, ERR_BAD_REQUEST);
+                conn->status = CLOSING;
+                send_control_response(conn, ERR_BAD_REQUEST, NULL);
                 return;
             }
             char* end_string = memchr(conn->in_buf, '\n' , conn->in_len); // controllo se ho ricevuto il carattere '\n'. Controlla tutta la stringa
@@ -119,13 +200,24 @@ void handle_read(Connection *conn) {
                     memchr(conn->in_buf, '\r', conn->in_len) != NULL ||
                     memchr(conn->in_buf, '\0', conn->in_len) != NULL
                 ) {
-                    send_control_response(conn, ERR_BAD_REQUEST);
+                    conn->status = CLOSING;
+                    send_control_response(conn, ERR_BAD_REQUEST, NULL);
                     return;
                 }
 
                 *end_string = '\0';
 
                 if (recognize_connection(conn) < 0) return;
+
+
+
+
+
+
+
+
+
+                
             }
         }
         else if (bytes_recived == 0) {
@@ -134,5 +226,23 @@ void handle_read(Connection *conn) {
         }
         
     }
+}
 
+
+void handle_write (Connection *conn) {
+    while (conn->out_sent < conn->out_len) {
+        ssize_t bytes_sent = send(conn->fd, conn->out_buf + conn->out_len, conn->out_len - conn->out_sent, 0);
+
+        if (bytes_sent > 0) conn->out_sent += (size_t)bytes_sent;
+        else if (bytes_sent < 0 && errno == EINTR) continue; // errore interno
+        else if (bytes_sent < 0 && (errno == EAGAIN || errno == EWOULDBLOCK)) return;
+        else {
+            close_connection(conn);
+            return;
+        }
+    }
+
+    conn->out_len = 0;
+    conn->out_sent = 0;
+    if (conn->role == CLIENT || conn->status == CLOSING) close_connection(conn); // chiude la connessione solo con i Client
 }

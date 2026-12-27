@@ -14,27 +14,10 @@
 
 
 
-/* Struttura per rappresentare uno storage registrato */
-typedef struct {
-    Storage_status status; // Puo' assumere i valori STORAGE_STATUS_ACTIVE o STORAGE_STATUS_INACTIVE
-    int id;
-    uint16_t port;
-} Storage;
-
 static Storage *storages_list = NULL; // Lista di Storage registrati
-static int num_storages = 0;   // Numero di Storage registrati
-
-/* Indice dei file memorizzati */
-typedef struct {
-    char remote_name[MAX_FILENAME_LENGTH];
-    size_t file_size;
-    int storage_id; // ID dello Storage che contiene il file
-} File_index;
-
-static File_index *file_index = NULL;
-static int num_files = 0;
-
-
+static int index_storages = 0;   // Indice dell'ultimo Storage registrato
+static File_index *file_index = NULL; // Lista dei file (indice)
+static int num_files = 0; // Numero dei file nell'indice
 
 
 

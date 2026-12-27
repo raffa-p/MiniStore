@@ -1,4 +1,5 @@
 #include "protocol.h"
+#include "coordinator.c"
 
 #include <stdlib.h>
 #include <stdio.h>
@@ -6,8 +7,13 @@
 #include <string.h>
 
 int port_validation(const char *port_str, uint16_t *port_number) {
-    if (port_str == NULL || port_str[0] == '\0' || port_number == NULL) {
+    if (port_str == NULL || port_str[0] == '\0') {
         perror("Port string is NULL\n");
+        return -1;
+    }
+
+    if (port_str[0] == ' ' || strstr(port_str, "  ")) {
+        perror("Port string is NOT valid\n");
         return -1;
     }
 
@@ -30,7 +36,7 @@ int port_validation(const char *port_str, uint16_t *port_number) {
         return -1;
     }
 
-    *port_number = (uint16_t)val;
+    if (port_number != NULL) *port_number = (uint16_t)val;
     return 0;
 }
 
@@ -53,4 +59,22 @@ int validate_storage_dir(const char *storage_dir) {
     }
 
     return 0;
+}
+
+
+int storage_removal (int storage_id) {
+    if (storage_id > index_storages) return -1;
+
+    Storage *previous = storages_list;
+    for (Storage *current = storages_list; current->next != NULL; current = current->next) {
+
+        if (current->id == storage_id) {
+            previous->next = current->next;
+            free(current);
+            
+            return 0;
+        }
+        previous = current;
+    }
+    return -1;
 }

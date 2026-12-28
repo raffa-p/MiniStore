@@ -48,6 +48,7 @@ int port_validation(const char *port_str, uint16_t *port_number);
 #define STORE_MSG "STORE"
 #define FOUND_MSG "FOUND"
 #define STORE_MSG "STORE"
+#define LIST_RESPONSE "FILES"
 
 /* Strutture del protocollo */
 typedef struct {
@@ -162,6 +163,16 @@ int complete_stored_procedure(const char *remote_name, size_t file_size, int sto
 //          {Se <file_count> = 0, il Coordinator invia solo FILES 0 seguito da END}
 /*********************************************************************************/
 
+/**
+ * Controlla che il remote name rispetti le seguenti regole:
+ *          - Composto dai caratteri [A-Za-z0-9._-]+
+ *          - Lunghezza massima di 64 caratteri
+ *          - Diverso da "."
+ *          - Non contiene ' ', "..", '\' e '/' 
+ *          - Non termina con ".part"
+ * Ritorna -1 in caso di violazione di una o piu' regole, 0 altrimenti
+ */
+int validate_remote_name(const char *remote_name);
 /**
  * Apre una connessione al Coordinator.
  * Restituisce 0 se la connessione è stata aperta correttamente, -1 altrimenti.

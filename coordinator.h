@@ -16,6 +16,11 @@ typedef enum {
     CLOSING
 } Connection_status;
 
+typedef enum {
+    INACTIVE = 0,
+    ACTIVE
+} List_manager;
+
 typedef struct {
     int fd;
     char in_buf[MAX_LINE_LENGTH + 1];
@@ -25,6 +30,8 @@ typedef struct {
     size_t out_sent;
     Connection_role role;
     Connection_status status;
+    List_manager status_list_command;
+    File *next_file;
 } Connection;
 
 /* Struttura per rappresentare uno storage registrato */
@@ -35,12 +42,13 @@ typedef struct {
     struct Storage *next;
 } Storage;
 
-/* Indice dei file memorizzati */
+/* Struttura per rappresentare un file */
 typedef struct {
     char remote_name[MAX_FILENAME_LENGTH];
     size_t file_size;
-    int storage_id; // ID dello Storage che contiene il file
-} File_index;
+    Storage *storage;
+    struct File *next;
+} File;
 
 /**
  * Chiude una connessione aperta dal Coordinator.
@@ -77,5 +85,7 @@ int recognize_connection(Connection *conn);
  * Ritorna -1 in caso di errore, ID dello Storage altrimenti
  */
 int register_storage(Connection* conn, uint16_t storage_port);
+
+static File *find_file(const char *remote_name);
 
 #endif

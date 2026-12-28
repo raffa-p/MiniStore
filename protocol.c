@@ -78,3 +78,26 @@ int storage_removal (int storage_id) {
     }
     return -1;
 }
+
+
+int validate_remote_name (const char *remote_name) {
+    if (remote_name == NULL || remote_name[0] == '\0') return -1;
+    if (strcmp(remote_name, ".") == 0) return -1; // controllo che remote_name non sia "."
+    
+    char prec = ' ';
+    int i = -1;
+    for (i = 0; remote_name[i] != '\0'; i++) {
+        if (i >= (MAX_FILENAME_LENGTH - 1)) return -1; // controllo la lunghezza
+
+        char c = remote_name[i];
+        int valid = (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '.' || c == '_' || c == '-';
+        if (!valid) return -1; // controllo la regex
+
+        if (c == '.' && c == prec) return -1; // controllo la presenza di ".."
+        prec = c;
+    }
+
+    if (i >= 5 && strcmp(remote_name + i - 5, ".part") == 0) return -1; // controllo che non termini con ".part" 
+
+    return 0;
+}

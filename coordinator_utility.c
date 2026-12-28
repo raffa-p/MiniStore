@@ -19,6 +19,15 @@ void close_connection(Connection *conn) {
     conn->out_sent = 0;
     conn->role = UNKNOWN;
     conn->status = CLOSED;
+    conn->status_list_command = INACTIVE;
+    conn->next_file = NULL;
+}
+
+static File *find_file(const char *remote_name) {
+    for (File *current = files_list; current != NULL; current = current->next) {
+        if (strcmp(current->remote_name, remote_name) == 0) return current;
+    }
+    return NULL;
 }
 
 void send_control_response(Connection *conn, const char* message, const char *arguments[]) {
@@ -131,11 +140,67 @@ int recognize_connection(Connection *conn) {
         conn->status = CLOSING;
         const char *args[] = {target->id, ADDRESS_IP, target->port}; 
         send_control_response(conn, STORE_MSG, args);
+        printf("STORE [storage_id] -> %d, [INDIRIZZO_IP] -> %s, [storage_port] -> %u\n", target->id, ADDRESS_IP, target->port);
+        return 0;
+    }
 
+    // GET
+    if (strncmp(conn->in_buf, GET_MSG, (size_t)strlen(GET_MSG)) == 0) {
+        char *remote_name = conn->in_buf + strlen(GET_MSG);
+        if (strchr(remote_name, ' ') != NULL) { // controlla che ci siano solo 2 campi
+            conn->status = CLOSING;
+            send_control_response(conn, ERR_BAD_REQUEST, NULL);
+            return -1;
+        }
+
+        if (validate_remote_name(remote_name) < 0 ) { // controlla che il nome del file sia corretto
+            conn->status = CLOSING;
+            send_control_response(conn, ERR_INVALID_NAME, NULL);
+            return -1;
+        }
+
+        File *target = find_file(remote_name); // cerca il file nell'indice
+        if (target == NULL || target->storage->status == STORAGE_STATUS_INACTIVE) { // controlla se il file esiste e se lo Storage associato e' ancora attivo
+            conn->status = CLOSING;
+            send_control_response(conn, ERR_NOT_FOUND, NULL);
+            return -1;
+        }
+
+        conn->role = CLIENT;
+        conn->status = CLOSING;
+
+        const char *args[] = {target->storage->id, ADDRESS_IP, target->storage->port, target->file_size}; 
+        send_control_response(conn, STORE_MSG, args);
+        printf("STORE [storage_id] -> %d, [INDIRIZZO_IP] -> %s, [storage_port] -> %u\n", target->storage->id, ADDRESS_IP, target->storage->port);
+        return 0;
+    }
+
+
+    // LIST
+    if (strncmp(conn->in_buf, LIST_MSG, (size_t)strlen(LIST_MSG)) == 0) {
+        if (strchr(conn->in_buf, ' ') != NULL) { // controlla che ci sia solo 1 campo
+            conn->status = CLOSING;
+            send_control_response(conn, ERR_BAD_REQUEST, NULL);
+            return -1;
+        }
+
+        conn->role = CLIENT;
+        conn->status = CLOSING;
+
+        if (num_files == 0) {
+            const char *args[] = {"FILES 0"}; 
+            send_control_response(conn, LIST_RESPONSE, args);
+            return 0;
+        }
+        else if (num_files > 0) {
+            conn->status_list_command = ACTIVE;
+            conn->next_file = files_list;
+        }
 
 
         
 
+        
     }
 
 }
@@ -217,7 +282,7 @@ void handle_read (Connection *conn) {
 
 
 
-                
+
             }
         }
         else if (bytes_recived == 0) {

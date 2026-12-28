@@ -16,7 +16,7 @@
 
 static Storage *storages_list = NULL; // Lista di Storage registrati
 static int index_storages = 0;   // Indice dell'ultimo Storage registrato
-static File_index *file_index = NULL; // Lista dei file (indice)
+static File *files_list = NULL; // Lista dei file (indice) in ordine alfabetico
 static int num_files = 0; // Numero dei file nell'indice
 
 
@@ -96,7 +96,7 @@ int main(int argc, char *argv[]) {
 
     close(listening_socket);
     free(storages_list);
-    free(file_index);
+    free(files_list);
 
 
     return 0;

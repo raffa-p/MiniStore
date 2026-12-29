@@ -14,10 +14,10 @@
 
 
 
-static Storage *storages_list = NULL; // Lista di Storage registrati
-static int index_storages = 0;   // Indice dell'ultimo Storage registrato
-static File *files_list = NULL; // Lista dei file (indice) in ordine alfabetico
-static int num_files = 0; // Numero dei file nell'indice
+Storage *storages_list = NULL; // Lista di Storage registrati
+int index_storages = 0;   // Indice dell'ultimo Storage registrato
+File *files_list = NULL; // Lista dei file (indice) in ordine alfabetico
+int num_files = 0; // Numero dei file nell'indice
 
 
 
@@ -52,7 +52,7 @@ int main(int argc, char *argv[]) {
     }
 
     if (listening_socket >= FD_SETSIZE) {
-        fprintf(stderr, "\n");
+        fprintf(stderr, "Errore listening socket (%d) >= FD_SETSIZE (%d).\n", listening_socket, FD_SETSIZE);
         close(listening_socket);
         return EXIT_FAILURE;
     }
@@ -74,6 +74,10 @@ int main(int argc, char *argv[]) {
             int fd = connections_list[i].fd;
             if (fd < 0) continue;
             if (connections_list[i].out_len > 0) FD_SET(fd, &write_fds);
+            else if (connections_list[i].status == CLOSING) {
+                close_connection(&connections_list[i]);
+                continue;
+            }
             else FD_SET(fd, &read_fds);
 
             if (fd > max_fd) max_fd = fd;
@@ -95,8 +99,8 @@ int main(int argc, char *argv[]) {
     }
 
     close(listening_socket);
-    free(storages_list);
-    free(files_list);
+    free_storages_list();
+    free_files_list();
 
 
     return 0;

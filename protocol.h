@@ -36,14 +36,15 @@ int port_validation(const char *port_str, uint16_t *port_number);
 #define ERR_NOT_FOUND "ERR NOT_FOUND" /* File non presente o non piu' disponibile nello Storage */
 #define ERR_IO "ERR IO" /* Errore locale di apertura, lettura, scrittura o rinomina di un file */
 #define ERR_INVALID_STORAGE_ID "ERR INVALID_STORAGE_ID" /* Errore di generazione di uno Storage ID */
+#define ERR_INTERNAL_COORDINATOR "ERR INTERNAL COORDINATOR" /* Errore interno al Coordinator */
 
 /* Messaggi di controllo */
-#define REGISTER_MSG "REGISTER"
+#define REGISTER_MSG "REGISTER "
 #define REGISTERED_MSG "REGISTERED"
 #define STORED_MSG "STORED"
 #define ACK "ACK"
-#define PUT_MSG "PUT"
-#define GET_MSG "GET"
+#define PUT_MSG "PUT "
+#define GET_MSG "GET "
 #define LIST_MSG "LIST"
 #define STORE_MSG "STORE"
 #define FOUND_MSG "FOUND"

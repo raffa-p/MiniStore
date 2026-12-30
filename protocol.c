@@ -101,3 +101,22 @@ int validate_remote_name (const char *remote_name) {
 
     return 0;
 }
+
+
+size_t validate_file_size (const char *size_str) {
+    if (size_str == NULL || size_str[0] == '\0') return -1;
+
+    for (size_t i = 0; size_str[i] != '\0'; i++) {
+        unsigned char c = (unsigned char)size_str[i];
+        if (c < '0' || c > '9') return -1;
+    }
+
+    errno = 0;
+    char *end = NULL;
+    unsigned long long val = strtoull(size_str, &end, 10);
+    if (errno == ERANGE || end == size_str || end != '\0') return -1;
+
+    if (val > MAX_FILE_SIZE) return -1;
+
+    return val;
+}

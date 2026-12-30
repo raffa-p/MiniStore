@@ -1,21 +1,9 @@
 #ifndef COORDINATOR_H
 #define COORDINATOR_H
 #include "protocol.h"
+#include "net_utils.h"
 
 /* Struttura per i dati di una connesione */
-typedef enum {
-    UNKNOWN = 0,
-    STORAGE,
-    CLIENT
-} Connection_role;
-
-typedef enum {
-    UNKNOWN = 0,
-    OPEN,
-    CLOSED,
-    CLOSING
-} Connection_status;
-
 typedef enum {
     INACTIVE = 0,
     ACTIVE,

@@ -1,7 +1,7 @@
 #include "coordinator.h"
 #include "protocol.h"
-#include <errno.h>
 #include "net_utils.h"
+#include <errno.h>
 #include <stdio.h>
 #include <unistd.h>
 #include <sys/socket.h>

@@ -50,6 +50,8 @@ int port_validation(const char *port_str, uint16_t *port_number);
 #define FOUND_MSG "FOUND"
 #define STORE_MSG "STORE"
 #define LIST_RESPONSE "FILES"
+#define UPLOAD_MSG "UPLOAD"
+#define READY_MSG "READY"
 
 /* Strutture del protocollo */
 typedef struct {
@@ -270,6 +272,13 @@ Storage_file_info *send_list_response();
 //          Storage -> Client:  <esattamente file_size byte di payload>
 /*********************************************************************************/
 
+
+/**
+ * Invocata dallo Storage per verificare che file_size rispetti le seguenti regole:
+ *          - 0 < file_size < 10 MB (10 485 760 byte)
+ * Ritorna -1 in caso di errore, (size_t)file_size altrimenti.
+ */
+size_t validate_file_size(const char *size_str);
 
 /**
  * UPLOAD <remote_name> <file_size>

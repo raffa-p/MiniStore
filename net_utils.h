@@ -5,6 +5,21 @@
 
 #define ADDRESS_IP "127.0.0.1"
 
+/* Struttura per i dati di una connesione */
+typedef enum {
+    UNKNOWN = 0,
+    STORAGE,
+    CLIENT,
+    COORDINATOR
+} Connection_role;
+
+typedef enum {
+    UNKNOWN = 0,
+    OPEN,
+    CLOSED,
+    CLOSING
+} Connection_status;
+
 /**
  * Imposta il socket fd in modalità non bloccante.
  * Restituisce 0 se l'operazione è stata eseguita correttamente, -1 altrimenti.
